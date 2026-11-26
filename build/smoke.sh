@@ -17,9 +17,9 @@ test -f "$XDG_DATA_HOME/applications/purrsay.desktop"
 echo "Hello from Purrsay." | "$D/bin/piper/piper" --help >/dev/null 2>&1 || { echo "piper does not start"; exit 1; }
 "$D/purrsay" --server-only
 S=$(curl -sf "http://127.0.0.1:4290/api/status"); echo "status: $S"
-echo "$S" | grep -q '"version":"' || { echo "no status"; exit 1; }
-curl -sf "http://127.0.0.1:4290/" | grep -q "<title>Purrsay" || { echo "page missing"; exit 1; }
-curl -sf "http://127.0.0.1:4290/api/setup" | grep -q '"listen"' || { echo "setup missing"; exit 1; }
+case "$S" in *'"version":"'*) ;; *) echo "no status"; exit 1;; esac
+PAGE=$(curl -sf "http://127.0.0.1:4290/"); case "$PAGE" in *"<title>Purrsay"*) ;; *) echo "page missing"; exit 1;; esac
+SETUP=$(curl -sf "http://127.0.0.1:4290/api/setup"); case "$SETUP" in *'"listen"'*) ;; *) echo "setup missing"; exit 1;; esac
 # a request from another website must be refused
 code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Origin: https://example.com" "http://127.0.0.1:4290/api/settings" -d '{}')
 [ "$code" = "403" ] || { echo "other websites were not refused ($code)"; exit 1; }

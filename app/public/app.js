@@ -415,7 +415,7 @@ async function loadHistory() {
 
 // ---------- first-run downloads + what is installed ----------
 let appStatus = {};
-const gb = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.round(n / 1e6) + ' MB';
+const gb = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n < 1e6 ? 'under 1 MB' : Math.round(n / 1e6) + ' MB';
 async function checkStatus(first) {
   try { appStatus = await api('/api/status'); } catch { return; }
   const s = appStatus;

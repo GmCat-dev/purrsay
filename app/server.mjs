@@ -287,6 +287,8 @@ async function tidyClaude(text, level) {
 async function tidy(text, level, engine, fixes) {
   if (!text || level === 'exact') return {text, used: 'exact'};
   const pre = ruleTidy(text);
+  if (engine !== 'claude' && partsStatus().tidy.missing)
+    return {text: pre, used: 'basic', note: 'Tidy-up on this computer isn\'t downloaded yet (Settings → Downloaded files). Basic clean-up used.'};
   try {
     const out = engine === 'claude' ? await tidyClaude(pre, level) : await tidyLocal(pre, level);
     if (looksSafe(pre, out, level)) return {text: applyFixes(out, fixes), used: engine};

@@ -2,7 +2,7 @@
 ; program -> %LOCALAPPDATA%\Programs\Purrsay, Start menu entry, optional desktop icon.
 ; Notes, settings and downloaded voice files live in %LOCALAPPDATA%\Purrsay and are kept on updates.
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 
 [Setup]

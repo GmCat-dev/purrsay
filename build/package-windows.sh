@@ -60,5 +60,6 @@ ls -la "$P" "$P/bin" "$P/bin/piper" | head -40
 echo "== installer"
 ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
 if [ ! -x "$ISCC" ]; then choco install innosetup -y --no-progress >/dev/null; fi
-"$ISCC" "/DAppVersion=$VER" "$(cygpath -w build/windows/purrsay.iss)"
+ISS=$(cygpath -w build/windows/purrsay.iss)
+MSYS2_ARG_CONV_EXCL="*" "$ISCC" "/DAppVersion=$VER" "$ISS"   # stop Git Bash turning /D... into a path
 ls -la "$OUT"

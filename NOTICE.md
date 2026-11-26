@@ -1,6 +1,6 @@
 # Third-party parts
 
-Purrsay's Linux download includes these programs, each under its own licence:
+Purrsay's downloads include these programs, each under its own licence:
 
 | Part | Used for | Licence |
 |---|---|---|
@@ -10,6 +10,7 @@ Purrsay's Linux download includes these programs, each under its own licence:
 | [espeak-ng](https://github.com/espeak-ng/espeak-ng) (inside Piper) | pronunciation | GPL-3.0 |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) (inside Piper) | running the voices | MIT |
 | [Node.js](https://nodejs.org) | the local helper | MIT (see runtime/node/LICENSE) |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) (Windows installer only) | installing and removing Purrsay | Inno Setup licence |
 
 Downloaded on first run from Hugging Face (not included in the download; pinned versions in `app/models.json`):
 

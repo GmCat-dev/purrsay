@@ -7,7 +7,7 @@ It can read your words back to you, too.
 Everything runs on your own computer: your voice never leaves it. After a one-time download of the listening
 and voice files, Purrsay works without the internet.
 
-Website and downloads: **https://purrsay.gmcat.io** · Linux now; Windows, Mac and phones are on the way.
+Website and downloads: **https://purrsay.gmcat.io** · Windows and Linux now; Mac and phones are on the way.
 
 ## What it does
 
@@ -29,16 +29,18 @@ Website and downloads: **https://purrsay.gmcat.io** · Linux now; Windows, Mac a
   Kristin and Bryce.
 - `app/models.json`: the files downloaded on first run, pinned to exact versions on Hugging Face and checked
   against their SHA-256 fingerprints before use.
-- `purrsay`: the launcher. It opens Purrsay as an app window in Brave, Chrome, Chromium, Edge or Vivaldi (its own
-  small profile, never your main browser profile), or in your normal browser.
+- `purrsay` (Linux) and `build/windows/launcher.c` (Windows, `Purrsay.exe`): the launcher. It starts the helper and opens
+  Purrsay as an app window: Microsoft Edge on Windows; Brave, Chrome, Chromium, Edge or Vivaldi on Linux (its own small
+  profile, never your main browser profile), or your normal browser.
 
 ## Build it yourself
 
-`build/package-linux.sh` builds the Linux download from this code (see `build/versions.env` for the exact versions
-of everything it uses). GitHub Actions runs it for every release, checks the result with `build/smoke.sh`, and
+`build/package-linux.sh` and `build/package-windows.sh` (with `build/windows/purrsay.iss`, Inno Setup) build the
+downloads from this code (see `build/versions.env` for the exact versions
+of everything it uses). GitHub Actions runs it for every release, checks the results on clean machines (`build/smoke.sh`, `build/smoke-windows.ps1`), and
 records a signed build attestation, so you can check a download came from this code:
 
-    gh attestation verify Purrsay-Linux.tar.gz --repo GmCat-dev/purrsay
+    gh attestation verify Purrsay-Windows-setup.exe --repo GmCat-dev/purrsay
 
 or compare its SHA-256 with `SHA256SUMS.txt` in the release (or at https://apps.gmcat.io/verify/).
 

@@ -1,4 +1,5 @@
-# Builds Purrsay's downloads on GitHub's machines from this public code: Linux (.tar.gz) and Windows (installer).
+# Builds Purrsay's downloads on GitHub's machines from this public code: Linux (.tar.gz), Windows (installer) and
+# Mac (disk images for Apple Silicon and Intel).
 # Each is checked on a clean machine (Linux: Ubuntu 20.04 and 24.04; Windows: install, real transcription and
 # read-back, uninstall). For a v* tag it publishes a release with SHA-256 fingerprints and signed build attestations
 # (check a download: gh attestation verify FILE --repo GmCat-dev/purrsay).
@@ -54,9 +55,30 @@ jobs:
         run: Get-Content "$env:LOCALAPPDATA\Purrsay\server.log" -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: dist/Purrsay-Windows-setup.exe }
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rosetta (to check the Intel build on this Apple Silicon machine)
+        run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
+      - name: Build for Apple Silicon
+        run: bash build/package-mac.sh arm64
+      - name: Build for Intel Macs
+        run: bash build/package-mac.sh x86_64
+      - name: Check it works (Apple Silicon)
+        run: bash build/smoke-mac.sh dist/Purrsay-Mac-AppleSilicon.dmg full
+        env: { PURRSAY_DATA: "${{ runner.temp }}/purrsay-data" }   # both checks share the downloaded listening files
+      - name: Check it works (Intel build, through Rosetta)
+        run: bash build/smoke-mac.sh dist/Purrsay-Mac-Intel.dmg full
+        env: { PURRSAY_DATA: "${{ runner.temp }}/purrsay-data" }
+      - name: Helper log (if a check failed)
+        if: failure()
+        run: find /var/folders /tmp -name server.log -path "*Purrsay*" -exec tail -40 {} \; 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: "dist/Purrsay-Mac-*.dmg" }
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [linux, check-newer, windows]
+    needs: [linux, check-newer, windows, mac]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -74,6 +96,8 @@ jobs:
 
           - **Windows 10/11 (64-bit):** Purrsay-Windows-setup.exe. Installs just for you, no admin password. Not code-signed yet:
             if Windows says "Windows protected your PC", click More info, then Run anyway.
+          - **Mac:** Purrsay-Mac-AppleSilicon.dmg (M1 and newer) or Purrsay-Mac-Intel.dmg. Drag Purrsay into Applications. Not notarized yet:
+            the first time, open System Settings, Privacy & Security, and click Open Anyway.
           - **Linux (64-bit):** Purrsay-Linux.tar.gz. Unpack, then run \`./install.sh\` (no password needed).
 
           The first time it opens, Purrsay downloads its listening and voice files once (about 1.9 GB), then works offline.

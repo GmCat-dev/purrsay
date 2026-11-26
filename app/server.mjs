@@ -18,9 +18,11 @@ const LLAMA_PORT = Number(process.env.PURRSAY_LLAMA_PORT || 4231);
 const LIVE_PORT = Number(process.env.PURRSAY_LIVE_PORT || 4232);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const WIN = process.platform === 'win32';
+const MAC = process.platform === 'darwin';
 const EXE = WIN ? '.exe' : '';
 const HOME_DATA = process.env.PURRSAY_DATA || (WIN
   ? path.join(process.env.LOCALAPPDATA || os.homedir(), 'Purrsay')
+  : MAC ? path.join(os.homedir(), 'Library', 'Application Support', 'Purrsay')
   : path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local/share'), 'purrsay'));
 const DATA = path.join(HOME_DATA, 'data');
 const MODEL_DIR = path.join(HOME_DATA, 'models');
@@ -39,12 +41,13 @@ const BIN = {
 function findClaude() {
   if (process.env.PURRSAY_CLAUDE_BIN) return process.env.PURRSAY_CLAUDE_BIN;
   const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean).concat([path.join(os.homedir(), '.npm-global/bin'),
-    path.join(os.homedir(), '.local/bin'), path.join(os.homedir(), '.claude/local'), path.join(process.env.APPDATA || '', 'npm')]);
+    path.join(os.homedir(), '.local/bin'), path.join(os.homedir(), '.claude/local'), path.join(process.env.APPDATA || '', 'npm'),
+    '/opt/homebrew/bin', '/usr/local/bin']);
   const names = WIN ? ['claude.exe', 'claude.cmd'] : ['claude'];
   for (const d of dirs) for (const n of names) { const f = path.join(d, n); try { fs.accessSync(f, fs.constants.X_OK); return f; } catch {} }
   return null;
 }
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(APP, 'models.json'), 'utf8')).files;
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(APP, 'models.json'), 'utf8')).files.filter(f => !(MAC && f.part === 'voice'));
 const M = f => path.join(MODEL_DIR, f);
 const MODELS = {
   fast: M('ggml-base.en.bin'),
@@ -310,7 +313,32 @@ async function tidy(text, level, engine, fixes) {
 }
 
 // ---------- reading back (Piper) ----------
+// macOS: the system's own voices (say), picked once from what is installed
+let macVoices = null;
+async function macVoice(kind) {
+  if (!macVoices) {
+    const out = await run('/usr/bin/say', ['-v', '?'], {timeout: 10000}).catch(() => '');
+    const have = new Set(out.split('\n').filter(l => /\ben[_-]/.test(l)).map(l => l.trim().split(/\s{2,}/)[0]));
+    const first = list => list.find(v => have.has(v)) || null;
+    macVoices = {female: first(['Samantha', 'Ava (Premium)', 'Ava (Enhanced)', 'Ava', 'Allison', 'Susan', 'Karen', 'Moira', 'Tessa']),
+                 male: first(['Daniel', 'Tom', 'Evan', 'Alex', 'Aaron', 'Fred', 'Rishi', 'Ralph'])};
+  }
+  return macVoices[kind] || macVoices.female || macVoices.male;
+}
+async function speakMac(text, settings) {
+  const id = crypto.randomUUID(), txt = path.join(TMP, `say-${id}.txt`), wav = path.join(TMP, `say-${id}.wav`);
+  const speed = Math.min(2, Math.max(0.5, Number(settings.speed) || 1));
+  const voice = await macVoice(settings.voice === 'male' ? 'male' : 'female');
+  try {
+    await fsp.writeFile(txt, text.replace(/\s+/g, ' '));
+    await run('/usr/bin/say', [...(voice ? ['-v', voice] : []), '-r', String(Math.round(180 * speed)), '-f', txt,
+      '-o', wav, '--file-format=WAVE', '--data-format=LEI16@22050'], {timeout: 180000});
+    return await fsp.readFile(wav);
+  } finally { fsp.rm(txt, {force: true}).catch(() => {}); fsp.rm(wav, {force: true}).catch(() => {}); }
+}
+
 async function speak(text, settings) {
+  if (MAC) return speakMac(text, settings);
   const voice = MODELS.voices[settings.voice] || MODELS.voices.female;
   const f = path.join(TMP, `say-${crypto.randomUUID()}.wav`);
   const speed = Math.min(2, Math.max(0.5, Number(settings.speed) || 1));
@@ -408,7 +436,8 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/status') {
         const has = f => fs.existsSync(f), ps = partsStatus();
         return send(res, 200, {version: VERSION, whisper: has(BIN.whisper) && !ps.listen.missing, fast: has(MODELS.fast),
-          local: has(BIN.llama) && !ps.tidy.missing, claude: !!findClaude(), piper: has(BIN.piper) && !ps.voice.missing, localRunning: !!llama});
+          local: has(BIN.llama) && !ps.tidy.missing, claude: !!findClaude(),
+          piper: MAC ? has('/usr/bin/say') : has(BIN.piper) && !ps.voice.missing, localRunning: !!llama});
       }
       if (url.pathname === '/api/setup' && req.method === 'GET') return send(res, 200, {parts: partsStatus(), dl});
       if (url.pathname === '/api/setup' && req.method === 'POST') {

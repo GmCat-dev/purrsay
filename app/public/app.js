@@ -432,13 +432,14 @@ async function checkStatus(first) {
 async function openSetup() {
   const st = await api('/api/setup');
   for (const [p, v] of Object.entries(st.parts)) { const em = document.querySelector(`[data-size="${p}"]`); if (em) em.textContent = v.missing ? `(${gb(v.missing)})` : '(done ✓)'; }
+  for (const c of $$('[data-part]')) c.closest('label').hidden = !st.parts[c.dataset.part];   // Mac: no voice download (built-in voices)
   $('#setup').hidden = false;
   if (st.dl.running) watchSetup();
 }
 $('#filesBtn').onclick = openSetup;
 $('#setupLater').onclick = () => { $('#setup').hidden = true; };
 $('#setupGo').onclick = async () => {
-  const parts = $$('[data-part]').filter(c => c.checked).map(c => c.dataset.part);
+  const parts = $$('[data-part]').filter(c => c.checked && !c.closest('label').hidden).map(c => c.dataset.part);
   $('#setupErr').hidden = true;
   await postJSON('/api/setup', {parts});
   watchSetup();

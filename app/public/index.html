@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purrsay by GmCat</title>
+<link rel="icon" id="favicon" href="icons/B.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <img src="icons/B.png" alt="" class="logo" id="logo">
+  <h1>Purrsay <span class="tag">by GmCat</span></h1>
+  <div class="spacer"></div>
+  <button class="ghost" id="historyBtn" title="Saved notes">🗂 Notes</button>
+  <button class="ghost" id="settingsBtn" title="Settings">⚙ Settings</button>
+</header>
+
+<main>
+  <section class="talk">
+    <button id="mic" class="mic" aria-label="Start talking" title="Start / stop talking (Ctrl+Space)">
+      <span class="mic-icon">🎙</span>
+      <span class="ring"></span>
+    </button>
+    <div class="talk-info">
+      <div id="micLabel" class="mic-label">Tap to talk</div>
+      <div id="timer" class="timer"></div>
+      <canvas id="meter" width="240" height="28" aria-hidden="true"></canvas>
+      <div class="quick">
+        <label>Tidy-up
+          <select id="qLevel">
+            <option value="exact">Exact (word for word)</option>
+            <option value="clean">Clean</option>
+            <option value="polished">Polished</option>
+          </select>
+        </label>
+        <label class="toggle" title="Show words while you talk"><input type="checkbox" id="qLive"><span class="knob"></span>Live words</label>
+        <div class="switch" role="group" aria-label="Tidy-up engine">
+          <button data-engine="local" title="Free, runs on this PC">On this PC</button>
+          <button data-engine="claude" id="claudeBtn" title="Best results, uses your Claude plan">Claude</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="status" class="status" aria-live="polite"></div>
+
+  <section class="editor">
+    <textarea id="text" spellcheck="true" lang="en-US" placeholder="What you say appears here. You can type and fix things too."></textarea>
+    <div id="live" class="live" hidden aria-live="polite"><span class="live-tag">live</span><span id="liveText"></span></div>
+    <div class="bar">
+      <button id="play" class="primary" title="Listen back">🔊 Play</button>
+      <div class="switch small" role="group" aria-label="What to read">
+        <button data-read="last">Last part</button>
+        <button data-read="all">Everything</button>
+      </div>
+      <button id="undoTidy" class="ghost" hidden title="Put back exactly what you said in the last part">↶ Exact words</button>
+      <div class="spacer"></div>
+      <button id="tidyAll" class="ghost" title="Tidy all the text again">✨ Tidy all</button>
+      <button id="copy" class="primary">📋 Copy all</button>
+      <button id="save" class="ghost" title="Save to Notes">💾 Save</button>
+      <button id="clear" class="ghost danger">Clear</button>
+    </div>
+    <div class="count" id="count"></div>
+  </section>
+</main>
+
+<aside id="settings" class="panel" hidden>
+  <div class="panel-head"><h2>Settings</h2><button class="ghost" data-close>✕</button></div>
+  <label class="row">Listening
+    <select id="sListen">
+      <option value="accurate">Accurate (a bit slower)</option>
+      <option value="fast">Fast</option>
+    </select>
+  </label>
+  <label class="row">Live words
+    <select id="sLive">
+      <option value="off">Off: words appear when you stop</option>
+      <option value="on">On: words appear while you talk</option>
+    </select>
+    <small>Live words show in grey first and turn into tidied text at each pause.</small>
+  </label>
+  <label class="row">Tidy-up
+    <select id="sLevel">
+      <option value="exact">Exact: word for word</option>
+      <option value="clean">Clean: punctuation, no ums or repeats</option>
+      <option value="polished">Polished: also small grammar fixes</option>
+    </select>
+  </label>
+  <label class="row">Tidy-up engine
+    <select id="sEngine">
+      <option value="local">On this PC (free, private)</option>
+      <option value="claude" id="claudeOpt">Claude (best, uses your Claude plan)</option>
+    </select>
+  </label>
+  <label class="row">Read-back voice
+    <select id="sVoice">
+      <option value="female">Voice 1 (female)</option>
+      <option value="male">Voice 2 (male)</option>
+    </select>
+  </label>
+  <label class="row">Read-back speed <span id="speedVal"></span>
+    <input type="range" id="sSpeed" min="0.6" max="1.6" step="0.1">
+  </label>
+  <div class="row">App icon
+    <small>Her mouth opens while you're recording.</small>
+    <div id="icons" class="icon-pick" role="radiogroup" aria-label="App icon"></div>
+  </div>
+  <div class="row">Colors
+    <div id="swatches" class="swatches" role="radiogroup" aria-label="Color theme"></div>
+  </div>
+  <label class="row">Day or night
+    <select id="sTheme">
+      <option value="auto">Follow the computer</option>
+      <option value="day">Day</option>
+      <option value="night">Night</option>
+    </select>
+  </label>
+  <label class="row col">My words
+    <small>One per line. Names it should know (GmCat), or fixes like <code>Jim Cat -> GmCat</code>.</small>
+    <textarea id="sWords" rows="7" spellcheck="false"></textarea>
+  </label>
+  <div class="hint">Shortcuts: <b>Ctrl+Space</b> start/stop talking · <b>Esc</b> cancel · <b>Ctrl+Shift+C</b> copy all · <b>Ctrl+Shift+P</b> play</div>
+  <div class="row">Downloaded files
+    <small id="filesInfo"></small>
+    <button class="ghost" id="filesBtn" type="button">Download missing files</button>
+  </div>
+  <div class="hint" id="engines"></div>
+  <div class="hint" id="about"></div>
+</aside>
+
+<aside id="history" class="panel" hidden>
+  <div class="panel-head"><h2>Saved notes</h2><button class="ghost" data-close>✕</button></div>
+  <div id="historyList" class="hlist"></div>
+</aside>
+
+<div id="setup" class="dialog" hidden>
+  <div class="dialog-box setup-box" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <img src="icons/B.png" alt="" class="setup-cat">
+    <h2 id="setupTitle">Welcome to Purrsay</h2>
+    <p>Purrsay listens, writes and reads back right here on your computer. It needs to download a few files once.
+       After that it works without the internet.</p>
+    <label class="setup-row"><input type="checkbox" data-part="listen" checked disabled> <span><b>Listening</b> (needed) <em data-size="listen"></em></span></label>
+    <label class="setup-row"><input type="checkbox" data-part="voice" checked disabled> <span><b>Read-back voices</b> (needed) <em data-size="voice"></em></span></label>
+    <label class="setup-row"><input type="checkbox" data-part="tidy" checked> <span><b>Tidy-up on this computer</b> (optional: fixes punctuation and removes ums without the internet) <em data-size="tidy"></em></span></label>
+    <div class="setup-progress" hidden><div class="bar"><i id="setupBar"></i></div><div id="setupNow" class="muted"></div></div>
+    <p id="setupErr" class="status bad" hidden></p>
+    <p class="muted small">Files come from Hugging Face and are checked against their published fingerprints before use.</p>
+    <div class="dialog-btns"><button class="ghost" id="setupLater">Later</button><button class="primary" id="setupGo">Download</button></div>
+  </div>
+</div>
+<div id="dialog" class="dialog" hidden>
+  <div class="dialog-box" role="dialog" aria-modal="true">
+    <p id="dialogMsg"></p>
+    <div class="dialog-btns"><button class="ghost" id="dialogNo">Cancel</button><button class="primary" id="dialogYes">OK</button></div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden><span id="toastMsg"></span><button id="toastBtn" class="linkish" hidden></button></div>
+
+<script src="themes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

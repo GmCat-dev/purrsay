@@ -1,0 +1,9 @@
+bin/
+runtime/
+vendor/
+dist/
+old/
+old-private-voices/
+data/
+node_modules/
+*.log

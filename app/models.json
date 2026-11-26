@@ -1,0 +1,75 @@
+{
+ "note": "Files Purrsay downloads once on first run, pinned to exact versions and checked by SHA-256. Licenses: whisper.cpp models MIT, Qwen2.5 Apache-2.0, Piper voices kristin + bryce public domain.",
+ "files": [
+  {
+   "repo": "ggerganov/whisper.cpp",
+   "rev": "5359861c739e955e79d9a303bcbc70fb988958b1",
+   "path": "ggml-small.en.bin",
+   "sha256": "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d",
+   "size": 487614201,
+   "file": "ggml-small.en.bin",
+   "part": "listen",
+   "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.en.bin"
+  },
+  {
+   "repo": "ggerganov/whisper.cpp",
+   "rev": "5359861c739e955e79d9a303bcbc70fb988958b1",
+   "path": "ggml-base.en.bin",
+   "sha256": "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002",
+   "size": 147964211,
+   "file": "ggml-base.en.bin",
+   "part": "listen",
+   "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.en.bin"
+  },
+  {
+   "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+   "rev": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+   "path": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+   "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+   "size": 1117320736,
+   "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+   "part": "tidy",
+   "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+  },
+  {
+   "repo": "rhasspy/piper-voices",
+   "rev": "5ec43b186ef915a195d3ddbcfd9916e76c503c3f",
+   "path": "en/en_US/kristin/medium/en_US-kristin-medium.onnx",
+   "sha256": "5849957f929cbf720c258f8458692d6103fff2f0e3d3b19c8259474bb06a18d4",
+   "size": 63531379,
+   "file": "en_US-kristin-medium.onnx",
+   "part": "voice",
+   "url": "https://huggingface.co/rhasspy/piper-voices/resolve/5ec43b186ef915a195d3ddbcfd9916e76c503c3f/en/en_US/kristin/medium/en_US-kristin-medium.onnx"
+  },
+  {
+   "repo": "rhasspy/piper-voices",
+   "rev": "5ec43b186ef915a195d3ddbcfd9916e76c503c3f",
+   "path": "en/en_US/bryce/medium/en_US-bryce-medium.onnx",
+   "sha256": "dc9caa6c313199ffb5ac698b6e542fa6cba388aeaf2731e25262e33b9810aef1",
+   "size": 63531379,
+   "file": "en_US-bryce-medium.onnx",
+   "part": "voice",
+   "url": "https://huggingface.co/rhasspy/piper-voices/resolve/5ec43b186ef915a195d3ddbcfd9916e76c503c3f/en/en_US/bryce/medium/en_US-bryce-medium.onnx"
+  },
+  {
+   "repo": "rhasspy/piper-voices",
+   "rev": "5ec43b186ef915a195d3ddbcfd9916e76c503c3f",
+   "path": "en/en_US/kristin/medium/en_US-kristin-medium.onnx.json",
+   "sha256": "5681426d4aead22195de70531eeeeddb46493cfaffc5764b2ea3db73428b651c",
+   "size": 4968,
+   "file": "en_US-kristin-medium.onnx.json",
+   "part": "voice",
+   "url": "https://huggingface.co/rhasspy/piper-voices/resolve/5ec43b186ef915a195d3ddbcfd9916e76c503c3f/en/en_US/kristin/medium/en_US-kristin-medium.onnx.json"
+  },
+  {
+   "repo": "rhasspy/piper-voices",
+   "rev": "5ec43b186ef915a195d3ddbcfd9916e76c503c3f",
+   "path": "en/en_US/bryce/medium/en_US-bryce-medium.onnx.json",
+   "sha256": "7ceb1bc4af6d4e41b6d1edbb86c67e91e01eaa71f66db4cd0ae92ac704d415be",
+   "size": 4966,
+   "file": "en_US-bryce-medium.onnx.json",
+   "part": "voice",
+   "url": "https://huggingface.co/rhasspy/piper-voices/resolve/5ec43b186ef915a195d3ddbcfd9916e76c503c3f/en/en_US/bryce/medium/en_US-bryce-medium.onnx.json"
+  }
+ ]
+}

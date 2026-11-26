@@ -1,0 +1,63 @@
+# Builds Purrsay's Linux download on GitHub's machines from this public code, checks it really runs on an older and
+# a newer Ubuntu, and (for a v* tag) publishes a release with SHA-256 fingerprints and a signed build attestation
+# (check a download: gh attestation verify Purrsay-Linux.tar.gz --repo GmCat-dev/purrsay).
+name: Build Purrsay
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04
+    steps:
+      - name: Build tools
+        env: { DEBIAN_FRONTEND: noninteractive }
+        run: |
+          apt-get update -q
+          apt-get install -y -q build-essential git curl ca-certificates xz-utils python3-pip
+          pip3 install -q cmake==3.31.6
+      - uses: actions/checkout@v4
+      - name: Build the Linux download
+        run: bash build/package-linux.sh
+      - name: Check it runs (Ubuntu 20.04)
+        run: bash build/smoke.sh dist/Purrsay-Linux.tar.gz
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: dist/Purrsay-Linux.tar.gz }
+  check-newer:
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: linux, path: dist }
+      - name: Check it runs (Ubuntu 24.04)
+        run: bash build/smoke.sh dist/Purrsay-Linux.tar.gz
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [linux, check-newer]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: linux, path: dist }
+      - name: Fingerprints
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@v2
+        with: { subject-path: dist/Purrsay-Linux.tar.gz }
+      - name: Publish the release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          cat > notes.md <<NOTES
+          Purrsay ${GITHUB_REF_NAME} for Linux (64-bit PC). Unpack, then run \`./install.sh\` (no password needed).
+          The first time it opens, it downloads its listening and voice files once (about 1.9 GB), then works offline.
+
+          Built by GitHub Actions from commit ${GITHUB_SHA} ([build log](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})).
+          Check the file: compare its SHA-256 with SHA256SUMS.txt (or at https://apps.gmcat.io/verify/), or run
+          \`gh attestation verify Purrsay-Linux.tar.gz --repo ${GITHUB_REPOSITORY}\`.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Purrsay $GITHUB_REF_NAME" --notes-file notes.md

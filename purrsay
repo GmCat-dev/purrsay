@@ -1,0 +1,40 @@
+#!/bin/sh
+# Purrsay by GmCat: starts the little local server (127.0.0.1 only) if it isn't running, then opens the window.
+HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+DATA="${PURRSAY_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/purrsay}"
+URL="http://127.0.0.1:${PURRSAY_PORT:-4230}/"
+mkdir -p "$DATA"
+
+say_error() {
+  echo "Purrsay: $1" >&2
+  command -v notify-send >/dev/null 2>&1 && notify-send "Purrsay" "$1"
+  exit 1
+}
+
+if [ -x "$HERE/runtime/node/bin/node" ]; then NODE="$HERE/runtime/node/bin/node"
+elif command -v node >/dev/null 2>&1; then NODE=$(command -v node)
+else say_error "Node.js was not found. Please download Purrsay again from purrsay.gmcat.io."; fi
+
+up() { "$NODE" -e "fetch(process.argv[1]+'api/ping').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" "$URL"; }
+
+if ! up; then
+  nohup "$NODE" "$HERE/app/server.mjs" > "$DATA/server.log" 2>&1 &
+  echo $! > "$DATA/server.pid"
+  i=0; until up; do i=$((i+1)); [ $i -gt 50 ] && say_error "The Purrsay helper did not start. Details: $DATA/server.log"; sleep 0.2; done
+fi
+[ "$1" = "--server-only" ] && exit 0
+
+# The window: a Chromium-based browser in app mode with its own small profile (never your main browser profile).
+for b in brave-browser brave google-chrome google-chrome-stable chromium chromium-browser microsoft-edge vivaldi; do
+  if command -v "$b" >/dev/null 2>&1; then BROWSER=$(command -v "$b"); break; fi
+done
+if [ -n "$BROWSER" ]; then
+  PROFILE="$HOME/.config/purrsay-window"
+  # set the profile up while its window is closed (microphone allowed for Purrsay's page only, no browser notices)
+  ps -eo args | grep -q "user-data-dir=$PROFILE[ ]" || ps -eo args | grep -q "user-data-dir=$PROFILE\$" || "$NODE" "$HERE/app/prep-window.mjs" "$PROFILE" "$URL"
+  exec "$BROWSER" --user-data-dir="$PROFILE" --class=Purrsay --no-first-run --no-default-browser-check \
+    --app="$URL" --window-size=1000,780 >/dev/null 2>&1
+fi
+# no Chromium-based browser: open the normal browser
+command -v xdg-open >/dev/null 2>&1 && exec xdg-open "$URL"
+say_error "Open $URL in your browser."

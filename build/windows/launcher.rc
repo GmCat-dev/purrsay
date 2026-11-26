@@ -2,8 +2,8 @@
 1 ICON "..\\..\\art\\icons\\purrsay.ico"
 
 1 VERSIONINFO
-FILEVERSION 0,2,0,0
-PRODUCTVERSION 0,2,0,0
+FILEVERSION 0,3,0,0
+PRODUCTVERSION 0,3,0,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -16,12 +16,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "GmCat"
       VALUE "FileDescription", "Purrsay: talk and it types"
-      VALUE "FileVersion", "0.2.0"
+      VALUE "FileVersion", "0.3.0"
       VALUE "InternalName", "Purrsay"
       VALUE "LegalCopyright", "GmCat. AGPL-3.0."
       VALUE "OriginalFilename", "Purrsay.exe"
       VALUE "ProductName", "Purrsay"
-      VALUE "ProductVersion", "0.2.0"
+      VALUE "ProductVersion", "0.3.0"
     END
   END
   BLOCK "VarFileInfo"

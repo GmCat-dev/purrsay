@@ -17,25 +17,31 @@ const PORT = Number(process.env.PURRSAY_PORT || 4230);
 const LLAMA_PORT = Number(process.env.PURRSAY_LLAMA_PORT || 4231);
 const LIVE_PORT = Number(process.env.PURRSAY_LIVE_PORT || 4232);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
-const HOME_DATA = process.env.PURRSAY_DATA || path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local/share'), 'purrsay');
+const WIN = process.platform === 'win32';
+const EXE = WIN ? '.exe' : '';
+const HOME_DATA = process.env.PURRSAY_DATA || (WIN
+  ? path.join(process.env.LOCALAPPDATA || os.homedir(), 'Purrsay')
+  : path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local/share'), 'purrsay'));
 const DATA = path.join(HOME_DATA, 'data');
 const MODEL_DIR = path.join(HOME_DATA, 'models');
-const TMP = path.join(os.tmpdir(), `purrsay-${os.userInfo().uid}`);
+const TMP = path.join(os.tmpdir(), `purrsay-${WIN ? os.userInfo().username.replace(/[^\w.-]/g, '_') : os.userInfo().uid}`);
 const CLAUDE_CWD = path.join(TMP, 'claude'); // empty folder: no project files get loaded
 for (const d of [DATA, MODEL_DIR, CLAUDE_CWD]) fs.mkdirSync(d, {recursive: true, mode: 0o700});
 
 // programs: the release keeps them in bin/; a developer copy builds them in vendor/
 const pick = (...c) => c.find(f => fs.existsSync(f)) || c[0];
 const BIN = {
-  whisper: pick(path.join(ROOT, 'bin/whisper-cli'), path.join(ROOT, 'vendor/whisper.cpp/build/bin/whisper-cli')),
-  whisperServer: pick(path.join(ROOT, 'bin/whisper-server'), path.join(ROOT, 'vendor/whisper.cpp/build/bin/whisper-server')),
-  llama: pick(path.join(ROOT, 'bin/llama-server'), path.join(ROOT, 'vendor/llama.cpp/build/bin/llama-server')),
-  piper: pick(path.join(ROOT, 'bin/piper/piper'), path.join(ROOT, 'vendor/piper/piper')),
+  whisper: pick(path.join(ROOT, 'bin/whisper-cli' + EXE), path.join(ROOT, 'vendor/whisper.cpp/build/bin/whisper-cli')),
+  whisperServer: pick(path.join(ROOT, 'bin/whisper-server' + EXE), path.join(ROOT, 'vendor/whisper.cpp/build/bin/whisper-server')),
+  llama: pick(path.join(ROOT, 'bin/llama-server' + EXE), path.join(ROOT, 'vendor/llama.cpp/build/bin/llama-server')),
+  piper: pick(path.join(ROOT, 'bin/piper/piper' + EXE), path.join(ROOT, 'vendor/piper/piper')),
 };
 function findClaude() {
   if (process.env.PURRSAY_CLAUDE_BIN) return process.env.PURRSAY_CLAUDE_BIN;
-  const dirs = (process.env.PATH || '').split(':').concat([path.join(os.homedir(), '.npm-global/bin'), path.join(os.homedir(), '.local/bin'), path.join(os.homedir(), '.claude/local')]);
-  for (const d of dirs) { const f = path.join(d, 'claude'); try { fs.accessSync(f, fs.constants.X_OK); return f; } catch {} }
+  const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean).concat([path.join(os.homedir(), '.npm-global/bin'),
+    path.join(os.homedir(), '.local/bin'), path.join(os.homedir(), '.claude/local'), path.join(process.env.APPDATA || '', 'npm')]);
+  const names = WIN ? ['claude.exe', 'claude.cmd'] : ['claude'];
+  for (const d of dirs) for (const n of names) { const f = path.join(d, n); try { fs.accessSync(f, fs.constants.X_OK); return f; } catch {} }
   return null;
 }
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(APP, 'models.json'), 'utf8')).files;
@@ -113,7 +119,10 @@ const getSettings = async () => ({...DEFAULTS, ...(await readJSON(SETTINGS_F, {}
 
 function run(cmd, args, {input, timeout = 120000, cwd, env} = {}) {
   return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, {cwd, env: env || process.env, stdio: ['pipe', 'pipe', 'pipe']});
+    const viaShell = WIN && /\.cmd$/i.test(cmd);   // npm's claude.cmd: quote everything for cmd.exe
+    const p = viaShell
+      ? spawn(`"${cmd}" ${args.map(a => `"${a}"`).join(' ')}`, [], {cwd, env: env || process.env, stdio: ['pipe', 'pipe', 'pipe'], shell: true, windowsHide: true})
+      : spawn(cmd, args, {cwd, env: env || process.env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true});
     let out = '', err = '';
     const timer = setTimeout(() => { p.kill('SIGKILL'); reject(new Error('took too long')); }, timeout);
     p.stdout.on('data', d => out += d);
@@ -171,7 +180,7 @@ function stopWsrv() { if (wsrv) { wsrv.kill('SIGTERM'); wsrv = null; wsrvReady =
 function startWsrv() {
   if (wsrvReady) return wsrvReady;
   wsrv = spawn(BIN.whisperServer, ['-m', MODELS.fast, '--host', '127.0.0.1', '--port', String(LIVE_PORT), '-t', '4', '-nt', '-l', 'en'],
-    {stdio: ['ignore', 'ignore', 'pipe']});
+    {stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true});
   let log = ''; wsrv.stderr.on('data', d => { log = (log + d).slice(-3000); });
   const me = wsrv;
   wsrv.on('close', () => { if (wsrv === me) { wsrv = null; wsrvReady = null; } });
@@ -246,7 +255,7 @@ function stopLlama() { if (llama) { llama.kill('SIGTERM'); llama = null; llamaRe
 function startLlama() {
   if (llamaReady) return llamaReady;
   llama = spawn(BIN.llama, ['-m', MODELS.tidy, '--host', '127.0.0.1', '--port', String(LLAMA_PORT),
-    '-c', '4096', '-t', THREADS, '--no-webui', '-np', '1'], {stdio: ['ignore', 'ignore', 'pipe']});
+    '-c', '4096', '-t', THREADS, '--no-webui', '-np', '1'], {stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true});
   let log = '';
   llama.stderr.on('data', d => { log = (log + d).slice(-4000); });
   const me = llama;
@@ -279,8 +288,10 @@ async function tidyLocal(text, level) {
 async function tidyClaude(text, level) {
   const claude = findClaude();
   if (!claude) throw new Error('Claude Code is not installed on this computer');
+  const promptFile = path.join(CLAUDE_CWD, `prompt-${level}.txt`);
+  await fsp.writeFile(promptFile, PROMPTS[level]);
   const out = await run(claude, ['-p', '--model', 'haiku', '--output-format', 'text', '--tools', '',
-    '--disable-slash-commands', '--no-session-persistence', '--strict-mcp-config', '--system-prompt', PROMPTS[level]],
+    '--disable-slash-commands', '--no-session-persistence', '--strict-mcp-config', '--system-prompt-file', promptFile],
   {input: `<text>${text}</text>`, cwd: CLAUDE_CWD, timeout: 90000});
   return stripWrap(out);
 }
@@ -311,10 +322,10 @@ async function speak(text, settings) {
 }
 
 // the app-menu icon follows the chosen icon (this PC only)
-const MENU_ICON = path.join(os.homedir(), '.local/share/icons/purrsay.png');
+const MENU_ICON = WIN ? '' : path.join(os.homedir(), '.local/share/icons/purrsay.png');
 function setMenuIcon(id) {
   const src = path.join(ROOT, 'art/icons', `${id}-512.png`);
-  if (fs.existsSync(MENU_ICON)) fsp.copyFile(src, MENU_ICON).catch(e => console.log('menu icon:', e.message));
+  if (MENU_ICON && fs.existsSync(MENU_ICON)) fsp.copyFile(src, MENU_ICON).catch(e => console.log('menu icon:', e.message));
 }
 
 // ---------- http ----------
@@ -406,6 +417,11 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, {ok: true});
       }
       if (url.pathname === '/api/ping') { lastPing = Date.now(); return send(res, 200, {ok: true}); }
+      if (url.pathname === '/api/quit' && req.method === 'POST') {
+        send(res, 200, {ok: true});
+        setTimeout(() => { stopLlama(); stopWsrv(); process.exit(0); }, 150);
+        return;
+      }
       return send(res, 404, {error: 'not found'});
     }
     // static files

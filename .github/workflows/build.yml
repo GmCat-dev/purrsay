@@ -1,6 +1,7 @@
-# Builds Purrsay's Linux download on GitHub's machines from this public code, checks it really runs on an older and
-# a newer Ubuntu, and (for a v* tag) publishes a release with SHA-256 fingerprints and a signed build attestation
-# (check a download: gh attestation verify Purrsay-Linux.tar.gz --repo GmCat-dev/purrsay).
+# Builds Purrsay's downloads on GitHub's machines from this public code: Linux (.tar.gz) and Windows (installer).
+# Each is checked on a clean machine (Linux: Ubuntu 20.04 and 24.04; Windows: install, real transcription and
+# read-back, uninstall). For a v* tag it publishes a release with SHA-256 fingerprints and signed build attestations
+# (check a download: gh attestation verify FILE --repo GmCat-dev/purrsay).
 name: Build Purrsay
 on:
   workflow_dispatch:
@@ -37,27 +38,48 @@ jobs:
         with: { name: linux, path: dist }
       - name: Check it runs (Ubuntu 24.04)
         run: bash build/smoke.sh dist/Purrsay-Linux.tar.gz
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Windows installer
+        shell: bash
+        run: bash build/package-windows.sh
+      - name: Check it works on Windows
+        shell: pwsh
+        run: ./build/smoke-windows.ps1 -Setup dist/Purrsay-Windows-setup.exe
+      - name: Helper log (if the check failed)
+        if: failure()
+        shell: pwsh
+        run: Get-Content "$env:LOCALAPPDATA\Purrsay\server.log" -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/Purrsay-Windows-setup.exe }
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [linux, check-newer]
+    needs: [linux, check-newer, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: linux, path: dist }
+        with: { path: dist, merge-multiple: true }
       - name: Fingerprints
         run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/attest-build-provenance@v2
-        with: { subject-path: dist/Purrsay-Linux.tar.gz }
+        with: { subject-path: "dist/Purrsay-*" }
       - name: Publish the release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           set -euo pipefail
           cat > notes.md <<NOTES
-          Purrsay ${GITHUB_REF_NAME} for Linux (64-bit PC). Unpack, then run \`./install.sh\` (no password needed).
-          The first time it opens, it downloads its listening and voice files once (about 1.9 GB), then works offline.
+          Purrsay ${GITHUB_REF_NAME}: talk and it types.
+
+          - **Windows 10/11 (64-bit):** Purrsay-Windows-setup.exe. Installs just for you, no admin password. Not code-signed yet:
+            if Windows says "Windows protected your PC", click More info, then Run anyway.
+          - **Linux (64-bit):** Purrsay-Linux.tar.gz. Unpack, then run \`./install.sh\` (no password needed).
+
+          The first time it opens, Purrsay downloads its listening and voice files once (about 1.9 GB), then works offline.
 
           Built by GitHub Actions from commit ${GITHUB_SHA} ([build log](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})).
-          Check the file: compare its SHA-256 with SHA256SUMS.txt (or at https://apps.gmcat.io/verify/), or run
-          \`gh attestation verify Purrsay-Linux.tar.gz --repo ${GITHUB_REPOSITORY}\`.
+          Check a file: compare its SHA-256 with SHA256SUMS.txt (or at https://apps.gmcat.io/verify/), or run
+          \`gh attestation verify FILE --repo ${GITHUB_REPOSITORY}\`.
           NOTES
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Purrsay $GITHUB_REF_NAME" --notes-file notes.md

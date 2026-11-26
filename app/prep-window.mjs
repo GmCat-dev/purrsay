@@ -14,6 +14,7 @@ ls.brave ??= {};                                   // Brave: no usage reports, n
 ls.brave.p3a = {...(ls.brave.p3a || {}), enabled: false, notice_acknowledged: true};
 ls.brave.stats = {...(ls.brave.stats || {}), reporting_enabled: false};
 ls.user_experience_metrics = {...(ls.user_experience_metrics || {}), reporting_enabled: false};
+ls.fre = {...(ls.fre || {}), has_user_seen_fre: true, has_first_visible_browser_session_completed: true};   // Edge: no welcome tour
 save(lsF, ls);
 
 const pF = path.join(dir, 'Default', 'Preferences'), p = load(pF);

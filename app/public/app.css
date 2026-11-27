@@ -124,3 +124,9 @@ input[type=range] { accent-color: var(--accent); }
 .setup-progress .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .5s; }
 .small { font-size: 13px; }
 button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Android app: tidy-up always runs on the phone; no keyboard shortcuts */
+.android .engine-switch, .android #engineRow, .android #shortcutsHint { display: none !important; }
+.android .talk { padding: 12px; gap: 12px; }
+.android .mic { width: 72px; height: 72px; }
+.android .bar button { padding: 7px 10px; }

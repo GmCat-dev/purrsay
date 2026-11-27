@@ -1,0 +1,43 @@
+// Purrsay for Android. The page (app/public) and the list of listening files (app/models.json) are copied in from the
+// shared Purrsay code at build time; the listening library comes from ../build-native.sh (android/app/src/main/jniLibs).
+plugins { id 'com.android.application' }
+
+def shared = rootProject.file('..')
+tasks.register('copyPurrsayPage', Copy) {
+    from(new File(shared, 'app/public')) { into 'public' }
+    from(new File(shared, 'app/models.json'))
+    into file('src/main/assets')
+}
+preBuild.dependsOn 'copyPurrsayPage'
+
+android {
+    namespace 'io.gmcat.purrsay'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.gmcat.purrsay'
+        minSdk 26
+        targetSdk 36
+        versionCode 4
+        versionName '0.4.0'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+    }
+    // release signing: the key stays on GmCat's computer (or in GitHub secrets), never in this repository
+    signingConfigs {
+        release {
+            if (System.getenv('PURRSAY_KEYSTORE')) {
+                storeFile file(System.getenv('PURRSAY_KEYSTORE'))
+                storePassword System.getenv('PURRSAY_KEY_PASS')
+                keyAlias 'purrsay'
+                keyPassword System.getenv('PURRSAY_KEY_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('PURRSAY_KEYSTORE')) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    packaging { jniLibs { useLegacyPackaging false } }
+}

@@ -7,7 +7,7 @@ It can read your words back to you, too.
 Everything runs on your own computer: your voice never leaves it. After a one-time download of the listening
 and voice files, Purrsay works without the internet.
 
-Website and downloads: **https://purrsay.gmcat.io** · Windows, Mac and Linux now; phones are on the way.
+Website and downloads: **https://purrsay.gmcat.io** · Windows, Mac, Linux and Android now; iPhone is on the way.
 
 ## What it does
 
@@ -36,7 +36,8 @@ Website and downloads: **https://purrsay.gmcat.io** · Windows, Mac and Linux no
 ## Build it yourself
 
 `build/package-linux.sh`, `build/package-windows.sh` (with `build/windows/purrsay.iss`, Inno Setup) and
-`build/package-mac.sh` build the downloads from this code (see `build/versions.env` for the exact versions
+`build/package-mac.sh` build the downloads; `android/` is the Android app (whisper.cpp on the phone via
+`android/build-native.sh`, the same page served by a small helper inside the app, Android's own voices for read-back) from this code (see `build/versions.env` for the exact versions
 of everything it uses). GitHub Actions runs it for every release, checks the results on clean machines (`build/smoke.sh`, `build/smoke-windows.ps1`, `build/smoke-mac.sh`), and
 records a signed build attestation, so you can check a download came from this code:
 

@@ -217,7 +217,7 @@ function flushSegs() {
   if (!rec && !segs.length) { setBusy(false); if (!/warn|bad/.test($('#status').className)) status('Done · live words tidied ' + howTidy(), 'ok'); }
 }
 function cursorNow() { return {had: document.activeElement === text, start: text.selectionStart, end: text.selectionEnd}; }
-function howTidy() { return settings.level === 'exact' ? '(exact words)' : settings.engine === 'claude' ? 'by Claude' : 'on this PC'; }
+function howTidy() { return settings.level === 'exact' ? '(exact words)' : appStatus.platform === 'android' ? 'on this phone' : settings.engine === 'claude' ? 'by Claude' : 'on this PC'; }
 function setBusy(on) { document.body.classList.toggle('busy', on); }
 function renderLive() {
   const box = $('#live'), out = $('#liveText');
@@ -299,7 +299,7 @@ async function send(wav) {
     if (!r.text) { status("I didn't catch any words. Try again a little closer to the mic.", 'bad'); return; }
     insert(r.text, r.raw, cursor);
     const secs = ((r.ms.listen + r.ms.tidy) / 1000).toFixed(1);
-    const how = {exact: 'exact words', local: 'tidied on this PC', claude: 'tidied by Claude', basic: 'basic clean-up'}[r.used];
+    const how = {exact: 'exact words', local: 'tidied on this PC', claude: 'tidied by Claude', basic: 'basic clean-up', phone: 'tidied on this phone'}[r.used];
     status(r.note ? r.note : `Done in ${secs} s · ${how}`, r.note ? 'warn' : 'ok');
   } catch (e) {
     status('Something went wrong: ' + e.message, 'bad');
@@ -421,11 +421,15 @@ async function checkStatus(first) {
   const s = appStatus;
   $('#claudeBtn').disabled = !s.claude; $('#claudeOpt').disabled = !s.claude;
   $('#claudeBtn').title = s.claude ? 'Best results, uses your Claude plan' : 'Needs Claude Code installed and signed in on this computer';
+  const phone = s.platform === 'android';
+  document.body.classList.toggle('android', phone);
   const miss = [];
-  if (!s.whisper) miss.push('listening'); if (!s.piper) miss.push('read-back voices'); if (!s.local) miss.push('tidy-up on this computer');
+  if (!s.whisper) miss.push('listening'); if (!s.piper && !phone) miss.push('read-back voices');
+  if (!s.local && !phone) miss.push('tidy-up on this computer');
+  if (phone && !s.accurate) miss.push('accurate listening (optional)');
   $('#filesInfo').textContent = miss.length ? 'Not downloaded yet: ' + miss.join(', ') + '.' : 'Everything is downloaded. Purrsay works offline.';
   $('#filesBtn').hidden = !miss.length;
-  $('#engines').textContent = s.claude ? '' : 'Claude tidy-up needs Claude Code installed and signed in on this computer (claude.com/claude-code).';
+  $('#engines').textContent = s.claude || phone ? '' : 'Claude tidy-up needs Claude Code installed and signed in on this computer (claude.com/claude-code).';
   $('#about').textContent = `Purrsay ${s.version || ''} by GmCat · free and open source · purrsay.gmcat.io`;
   if (first && (!s.whisper || !s.piper)) openSetup();
 }

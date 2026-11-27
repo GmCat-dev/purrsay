@@ -1,5 +1,5 @@
 # Builds Purrsay's downloads on GitHub's machines from this public code: Linux (.tar.gz), Windows (installer) and
-# Mac (disk images for Apple Silicon and Intel).
+# Mac (disk images for Apple Silicon and Intel) and Android (APK).
 # Each is checked on a clean machine (Linux: Ubuntu 20.04 and 24.04; Windows: install, real transcription and
 # read-back, uninstall). For a v* tag it publishes a release with SHA-256 fingerprints and signed build attestations
 # (check a download: gh attestation verify FILE --repo GmCat-dev/purrsay).
@@ -76,15 +76,41 @@ jobs:
         run: find /var/folders /tmp -name server.log -path "*Purrsay*" -exec tail -40 {} \; 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: "dist/Purrsay-Mac-*.dmg" }
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Android NDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" > /dev/null
+      - name: Listening library (whisper.cpp for phones)
+        run: ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865" bash android/build-native.sh
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '9.9.2' }
+      - name: Build the app (signed when the signing key is in this repository's secrets)
+        env:
+          KEY_B64: ${{ secrets.PURRSAY_ANDROID_KEYSTORE_B64 }}
+          PURRSAY_KEY_PASS: ${{ secrets.PURRSAY_ANDROID_KEY_PASS }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEY_B64" ]; then echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/purrsay.jks"; export PURRSAY_KEYSTORE="$RUNNER_TEMP/purrsay.jks"; fi
+          cd android && gradle assembleRelease --no-daemon -q
+          mkdir -p ../dist
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then cp app/build/outputs/apk/release/app-release.apk ../dist/Purrsay-Android.apk
+          else cp app/build/outputs/apk/release/app-release-unsigned.apk ../dist/Purrsay-Android-unsigned.apk; fi
+          ls -la ../dist
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: "dist/Purrsay-Android*.apk" }
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [linux, check-newer, windows, mac]
+    needs: [linux, check-newer, windows, mac, android]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
       - name: Fingerprints
-        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+        run: cd dist && rm -f ./*-unsigned.apk && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/attest-build-provenance@v2
         with: { subject-path: "dist/Purrsay-*" }
       - name: Publish the release
@@ -98,6 +124,7 @@ jobs:
             if Windows says "Windows protected your PC", click More info, then Run anyway.
           - **Mac:** Purrsay-Mac-AppleSilicon.dmg (M1 and newer) or Purrsay-Mac-Intel.dmg. Drag Purrsay into Applications. Not notarized yet:
             the first time, open System Settings, Privacy & Security, and click Open Anyway.
+          - **Android 8+ (64-bit):** Purrsay-Android.apk. Open it and allow installing from your browser if Android asks.
           - **Linux (64-bit):** Purrsay-Linux.tar.gz. Unpack, then run \`./install.sh\` (no password needed).
 
           The first time it opens, Purrsay downloads its listening and voice files once (about 1.9 GB), then works offline.

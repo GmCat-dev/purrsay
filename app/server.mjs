@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const APP = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(APP);
 const PORT = Number(process.env.PURRSAY_PORT || 4230);

@@ -2,7 +2,7 @@
 ; program -> %LOCALAPPDATA%\Programs\Purrsay, Start menu entry, optional desktop icon.
 ; Notes, settings and downloaded voice files live in %LOCALAPPDATA%\Purrsay and are kept on updates.
 #ifndef AppVersion
-  #define AppVersion "0.4.0"
+  #define AppVersion "0.4.1"
 #endif
 
 [Setup]
@@ -21,12 +21,12 @@ DisableReadyPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\..\dist
 OutputBaseFilename=Purrsay-Windows-setup
-SetupIconFile=..\..\art\icons\purrsay.ico
+SetupIconFile=kit\gmcat-setup.ico
 UninstallDisplayIcon={app}\Purrsay.exe
 UninstallDisplayName=Purrsay
 WizardStyle=modern
-WizardImageFile=wizard-big.bmp
-WizardSmallImageFile=wizard-small.bmp
+WizardImageFile=kit\wizard-side.bmp,kit\wizard-side@2x.bmp
+WizardSmallImageFile=kit\wizard-small.bmp,kit\wizard-small@2x.bmp
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesAllowed=x64
